@@ -120,6 +120,15 @@ nav.tabs a.on{color:var(--red);font-weight:700}
 .abtn button.on{background:var(--deep);color:var(--deepink);border-color:var(--deep)}
 .ubtn{min-height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--mute)}
 .ubtn.on{background:var(--yel);color:#1b1b1b;border-color:var(--yel);font-weight:700}
+.qs{white-space:pre-wrap;font-weight:400;font-size:16px;line-height:1.75}
+.qitems{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.qitems li{padding:8px 10px;background:var(--soft);border-radius:8px;font-size:15px;line-height:1.65}
+.qimg{display:block;margin:10px 0;background:#fff;border-radius:8px;padding:4px;border:1px solid var(--line)}.qimg img{display:block;width:100%;height:auto}
+table.qt{border-collapse:collapse;margin:10px 0;font-size:14px;min-width:100%}table.qt caption{text-align:left;font-size:13px;color:var(--mute);padding-bottom:4px}table.qt th,table.qt td{border:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}table.qt th{background:var(--soft)}
+.choice.picked{border-color:var(--deep);background:color-mix(in srgb,var(--deep) 14%,var(--bg))}
+.qnav{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.qnav button{min-width:36px;min-height:36px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:13px}
+.qnav button.ans{background:var(--soft);font-weight:700}.qnav button.un{box-shadow:inset 0 0 0 2px var(--yel)}.qnav button.cur{border:2px solid var(--red)}
+.item.rv{cursor:pointer}
+.btn:disabled{opacity:.4}
 @media(prefers-reduced-motion:no-preference){.fill,.prog div{transition:width .3s}}
 </style>
 </head>
@@ -431,7 +440,7 @@ function pastStart(items,mode){S.cur={items,mode,ans:{},u:{},start:Date.now()};p
 function past(){clearInterval(ptimer);if(presult)return pastResult();if(S.cur&&S.cur.items)return pastRun();
  const all=pwrongAll();
  V.innerHTML=`<h2>公式過去問</h2>
- <p class="muted">問題は国土地理院の公式PDFで読み、答えはここで選んで採点します。年度を通しで解いたあとは「間違えた問題だけ」で、全部正解するまで何周でも回せます。迷った問題に「迷った」を付けると、正解しても次の周に残ります。</p>
+ <p class="muted">問題文と選択肢はアプリの中に出るので、タップで答えて採点できます（公式PDFも開けます）。年度を通しで解いたあとは「間違えた問題だけ」で、全部正解するまで何周でも回せます。迷った問題に「迷った」を付けると、正解しても次の周に残ります。</p>
  ${all.length?`<button class="big" id="pall">全年度の間違いだけ解く（${all.length}問）</button>`:''}
  ${PAST.map(p=>{const laps=(S.pl[p.y]||[]).filter(l=>l.n===28);const last=laps[laps.length-1];const best=laps.reduce((m,l)=>Math.max(m,l.c),-1);const w=pwrong(p.y);const man=S.past[p.y]&&S.past[p.y].am;
   const cells=Array.from({length:28},(_,i)=>{const r=prec(p.y,i+1);const c=!r?'':r.last?'ok':'ng';return`<i class="pc ${c}${r&&r.u?' u':''}" title="問${i+1}"></i>`;}).join('');
@@ -448,14 +457,14 @@ function past(){clearInterval(ptimer);if(presult)return pastResult();if(S.cur&&S
   ${h.length?`<p class="muted">${h.map(x=>`${x.d.slice(5).replace('-','/')} ${x.s}点`).join(' ・ ')}</p>`:''}${j}</div>`;}).join('')}
  <h3>入っている年度</h3>
  <p>令和4〜8年の5回分です。国土地理院が今公開している過去問は直近5年分だけなので、令和3年以前（令和3年〜平成27年の7回分）は入れていません。</p>
- <p class="muted">出典：国土地理院ウェブサイト「測量士・測量士補試験問題・解答例及び実施結果」（<a href="${PAST_SRC}">${PAST_SRC}</a>）。正答番号を国土地理院の解答一覧から転記し、採点の機能に組み込んで利用しています。法令や規程の改正で、昔の正答が今は違うことがあります。</p>
+ <p class="muted">出典：国土地理院ウェブサイト「測量士・測量士補試験問題・解答例及び実施結果」（<a href="${PAST_SRC}">${PAST_SRC}</a>）。問題文・図・正答番号を国土地理院の問題集と解答一覧から転記・切り出しし、スマホで解ける形に加工して利用しています。法令や規程の改正で、昔の正答が今は違うことがあります。</p>
  <p class="links"><a href="https://www.gsi.go.jp/LAW/R9shiken_00001.html">令和9年の受験案内</a></p>`;
  const pa=document.getElementById('pall');if(pa)pa.onclick=()=>pastStart(all,'全年度の間違い');
  V.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>{const y=b.dataset.full;pastStart(Array.from({length:28},(_,i)=>({y,q:i+1})),pyear(y).label+' 通し');});
  V.querySelectorAll('[data-wrong]').forEach(b=>b.onclick=()=>{const y=b.dataset.wrong;pastStart(pwrong(y).map(q=>({y,q})),pyear(y).label+' 間違いだけ');});
  V.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const y=b.dataset.pm;const inp=document.getElementById('pm'+y);if(inp.value==='')return;const s=Math.max(0,Math.min(700,Math.round(+inp.value)));(S.pm[y]=S.pm[y]||[]).push({d:today(),s});save();past();});}
 function fmtT(ms){const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return`${h?h+'時間':''}${m}分${String(s%60).padStart(2,'0')}秒`;}
-function pastRun(){const c=S.cur;const groups=[];c.items.forEach(it=>{let g=groups.find(x=>x.y===it.y);if(!g){g={y:it.y,qs:[]};groups.push(g);}g.qs.push(it.q);});
+function pastSheet(){const c=S.cur;const groups=[];c.items.forEach(it=>{let g=groups.find(x=>x.y===it.y);if(!g){g={y:it.y,qs:[]};groups.push(g);}g.qs.push(it.q);});
  const done=c.items.filter(it=>c.ans[pkey(it.y,it.q)]).length;
  V.innerHTML=`<div class="qhead"><span>${c.mode}</span><span id="ptime"></span></div><div class="prog"><div id="pprog" style="width:${done/c.items.length*100}%"></div></div>
  <p class="muted">PDFで問題を読んで、番号を選ぶ。本番の午前は2時間30分です。途中でアプリを閉じても答えは残ります。</p>
@@ -471,6 +480,50 @@ function pastRun(){const c=S.cur;const groups=[];c.items.forEach(it=>{let g=grou
  document.getElementById('pleave').onclick=()=>{clearInterval(ptimer);S.cur.left=true;save();pastHome();};
  let dropArm=false;document.getElementById('pdrop').onclick=e=>{if(!dropArm){dropArm=true;e.target.textContent='本当にやめる（答えは消える）';return;}clearInterval(ptimer);S.cur=null;save();past();};
  document.getElementById('pgrade').onclick=()=>{const left=c.items.length-c.items.filter(it=>c.ans[pkey(it.y,it.q)]).length;if(left&&!parmed){parmed=true;document.getElementById('pmsg').textContent=`まだ答えていない問題が${left}問あります。もう一度押すと、空欄は不正解として採点します。`;return;}pastGrade();};}
+/* ===== 過去問：問題文をアプリの中で表示（past/*.json） ===== */
+const PQ={};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadPQ(){PAST.forEach(p=>{fetch('past/'+p.y+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){PQ[p.y]=j;if((location.hash||'').startsWith('#past')&&!presult&&!(S.cur&&S.cur.items))past();}}).catch(()=>{});});}
+const imgSrc=n=>'past/img/'+n+(/\.(png|jpg)$/.test(n)?'':'.png');
+function qBody(y,q){const d=PQ[y]&&PQ[y][q];if(!d)return null;
+ let h=`<div class="qtext qs">${esc(d.s)}</div>`;
+ (d.img||[]).forEach(n=>{h+=`<a class="qimg" href="${imgSrc(n)}" target="_blank" rel="noopener"><img src="${imgSrc(n)}" alt="問${q}の図" loading="lazy"></a>`;});
+ (d.tables||[]).forEach(t=>{h+=`<div class="scroll"><table class="qt">${t.title?`<caption>${esc(t.title)}</caption>`:''}<thead><tr>${t.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;});
+ if(d.items&&d.items.length)h+=`<ul class="qitems">${d.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ if(d.cimg)h+=`<a class="qimg" href="${imgSrc(d.cimg)}" target="_blank" rel="noopener"><img src="${imgSrc(d.cimg)}" alt="問${q}の選択肢" loading="lazy"></a>`;
+ return {h,c:d.c};}
+function pastRun(){const c=S.cur;if(!c.items.some(it=>PQ[it.y]&&PQ[it.y][it.q]))return pastSheet();
+ if(c.i==null||c.i>=c.items.length)c.i=0;const it=c.items[c.i];const p=pyear(it.y);const k=pkey(it.y,it.q);const a=c.ans[k];const b=qBody(it.y,it.q);
+ const done=c.items.filter(x=>c.ans[pkey(x.y,x.q)]).length;
+ V.innerHTML=`<div class="qhead"><span>${esc(c.mode)}</span><span id="ptime"></span></div><div class="prog"><div id="pprog" style="width:${done/c.items.length*100}%"></div></div>
+ <div class="qnav">${c.items.map((x,i)=>{const kk=pkey(x.y,x.q);return`<button data-go="${i}" class="${i===c.i?'cur ':''}${c.ans[kk]?'ans ':''}${c.u[kk]?'un':''}">${x.q}</button>`;}).join('')}</div>
+ <div class="card"><div class="qhead"><span>${p.label}　問${it.q}</span><span>${c.i+1} / ${c.items.length}</span></div>
+ ${b?b.h:`<p>この問題はアプリに入っていません。<a href="${GSI+p.am[0]}.pdf">公式PDF</a>で読んで、番号を選んでください。</p>`}
+ <div class="choices">${[1,2,3,4,5].map(n=>`<button class="choice${a===n?' picked':''}" data-n="${n}"><b class="num">${n}</b><span>${b&&b.c?esc(b.c[n-1]):''}</span></button>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><button class="ubtn${c.u[k]?' on':''}" id="punsure">迷った</button><span class="links"><a href="${GSI+p.am[0]}.pdf">PDFで見る</a></span></div></div>
+ <div class="row"><button class="btn" id="pprev"${c.i?'':' disabled'}>前へ</button><button class="btn fill" id="pnext">${c.i+1<c.items.length?'次へ':'最後の問題'}</button></div>
+ <p class="muted" id="pmsg"></p>
+ <button class="big" id="pgrade">採点する（${done}/${c.items.length} 回答）</button>
+ <div class="row" style="margin-bottom:24px"><button class="btn" id="pleave">あとで続ける</button><button class="btn" id="pdrop">この回をやめる</button></div>`;
+ const tick=()=>{const el=document.getElementById('ptime');if(el)el.textContent='経過 '+fmtT(Date.now()-c.start);else clearInterval(ptimer);};clearInterval(ptimer);tick();ptimer=setInterval(tick,1000);
+ const go=i=>{c.i=Math.max(0,Math.min(c.items.length-1,i));save();pastRun();window.scrollTo(0,0);};
+ V.querySelectorAll('.choice').forEach(bt=>bt.onclick=()=>{const n=+bt.dataset.n;if(c.ans[k]===n)delete c.ans[k];else c.ans[k]=n;parmed=false;save();V.querySelectorAll('.choice').forEach(x=>x.classList.toggle('picked',+x.dataset.n===c.ans[k]));const d=c.items.filter(x=>c.ans[pkey(x.y,x.q)]).length;document.getElementById('pprog').style.width=d/c.items.length*100+'%';document.getElementById('pgrade').textContent=`採点する（${d}/${c.items.length} 回答）`;const nb=V.querySelector(`[data-go="${c.i}"]`);if(nb)nb.classList.toggle('ans',!!c.ans[k]);});
+ document.getElementById('punsure').onclick=e=>{if(c.u[k])delete c.u[k];else c.u[k]=1;e.target.classList.toggle('on',!!c.u[k]);save();const nb=V.querySelector(`[data-go="${c.i}"]`);if(nb)nb.classList.toggle('un',!!c.u[k]);};
+ V.querySelectorAll('[data-go]').forEach(bt=>bt.onclick=()=>go(+bt.dataset.go));
+ document.getElementById('pprev').onclick=()=>go(c.i-1);
+ document.getElementById('pnext').onclick=()=>{if(c.i+1<c.items.length)go(c.i+1);};
+ document.getElementById('pleave').onclick=()=>{clearInterval(ptimer);S.cur.left=true;save();pastHome();};
+ let dropArm=false;document.getElementById('pdrop').onclick=e=>{if(!dropArm){dropArm=true;e.target.textContent='本当にやめる（答えは消える）';return;}clearInterval(ptimer);S.cur=null;save();past();};
+ document.getElementById('pgrade').onclick=()=>{const left=c.items.length-c.items.filter(x=>c.ans[pkey(x.y,x.q)]).length;if(left&&!parmed){parmed=true;document.getElementById('pmsg').textContent=`まだ答えていない問題が${left}問あります。もう一度押すと、空欄は不正解として採点します。`;return;}pastGrade();};}
+function pastReview(i){const r=presult.rows[i];const p=pyear(r.y);const b=qBody(r.y,r.q);
+ V.innerHTML=`<div class="card"><div class="qhead"><span>${p.label}　問${r.q}</span><span class="pill ${r.ok?'ok':'ng'}">${r.ok?'○ 正解':'× 不正解'}</span></div>
+ ${b?b.h:`<p><a href="${GSI+p.am[0]}.pdf">公式PDF</a>で問題を確認してください。</p>`}
+ <div class="choices">${[1,2,3,4,5].map(n=>`<div class="choice${n===r.right?' ok':''}${n===r.a&&!r.ok?' ng':''}"><b class="num">${n}</b><span>${b&&b.c?esc(b.c[n-1]):''}${n===r.right?'　← 正答':''}${n===r.a&&!r.ok?'　← あなたの答え':''}</span></div>`).join('')}</div>
+ <p class="muted">正答は国土地理院の解答一覧によります。解説は公式には公開されていません。</p></div>
+ <div class="row" style="margin-bottom:24px"><button class="btn" id="rprev"${i?'':' disabled'}>前の問題</button><button class="btn fill" id="rback">結果に戻る</button><button class="btn" id="rnext"${i+1<presult.rows.length?'':' disabled'}>次の問題</button></div>`;
+ document.getElementById('rback').onclick=()=>{pastResult();window.scrollTo(0,0);};
+ document.getElementById('rprev').onclick=()=>{pastReview(i-1);window.scrollTo(0,0);};
+ document.getElementById('rnext').onclick=()=>{pastReview(i+1);window.scrollTo(0,0);};}
 function pastHome(){const keep=S.cur;S.cur=null;past();S.cur=keep;V.insertAdjacentHTML('afterbegin',`<div class="card"><b>解きかけの回があります（${keep.mode}）</b><div class="row" style="margin-top:8px"><button class="btn fill" id="presume">続きを解く</button></div></div>`);document.getElementById('presume').onclick=()=>{delete S.cur.left;save();pastRun();};}
 function pastGrade(){clearInterval(ptimer);const c=S.cur;const t=today();const secs=Math.round((Date.now()-c.start)/1000);const per={};const rows=[];
  c.items.forEach(it=>{const p=pyear(it.y);const k=pkey(it.y,it.q);const a=c.ans[k];const right=p.k[it.q-1];const ok=a===right;S.pq[it.y]=S.pq[it.y]||{};const r=S.pq[it.y][it.q]||{n:0,c:0};r.n++;if(ok)r.c++;r.last=ok?1:0;if(c.u[k])r.u=1;else delete r.u;S.pq[it.y][it.q]=r;(per[it.y]=per[it.y]||{n:0,c:0});per[it.y].n++;if(ok)per[it.y].c++;rows.push({y:it.y,q:it.q,a,right,ok,u:!!c.u[k]});});
@@ -481,10 +534,11 @@ function pastResult(){const r=presult;const n=r.rows.length,c=r.rows.filter(x=>x
  V.innerHTML=`<h2>${r.mode}の結果</h2>
  <div class="menu"><div><span>正解</span><b class="num">${c}</b><span>/ ${n}問</span></div><div><span>${full?'午前の点数':'正答率'}</span><b class="num">${full?c*25:Math.round(c/n*100)}</b><span>${full?'/ 700点':'%'}</span></div><div><span>時間</span><b class="num" style="font-size:22px">${fmtT(r.secs*1000)}</b></div></div>
  ${full?`<p class="pass ${c>=18?'ok':'ng'}">${c>=18?'午前の合格ライン（18問・450点）を超えました':`午前の合格ラインまであと${18-c}問（${(18-c)*25}点）`}</p>`:''}
- <div class="card">${r.rows.map(x=>`<div class="item"><div>${pyear(x.y).label.slice(0,4)} 問${x.q}<small>あなた ${x.a||'空欄'} ／ 正答 ${x.right}${x.u?' ・ 迷った':''}</small></div><span class="pill ${x.ok?'ok':'ng'}">${x.ok?'○':'×'}</span></div>`).join('')}</div>
+ <div class="card">${r.rows.map((x,ri)=>`<div class="item rv" data-rv="${ri}"><div>${pyear(x.y).label.slice(0,4)} 問${x.q}<small>あなた ${x.a||'空欄'} ／ 正答 ${x.right}${x.u?' ・ 迷った':''}</small></div><span class="pill ${x.ok?'ok':'ng'}">${x.ok?'○':'×'}</span></div>`).join('')}</div>
  <button class="big" id="pback">過去問の一覧へ</button>`;
- document.getElementById('pback').onclick=()=>{presult=null;past();window.scrollTo(0,0);};}
+ document.getElementById('pback').onclick=()=>{presult=null;past();window.scrollTo(0,0);};V.querySelectorAll('[data-rv]').forEach(e=>e.onclick=()=>{pastReview(+e.dataset.rv);window.scrollTo(0,0);});}
 
+loadPQ();
 route();
 
 /* ===== オフライン（サービスワーカー） ===== */

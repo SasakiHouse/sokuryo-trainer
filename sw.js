@@ -1,6 +1,6 @@
 // 測量士 合格トレーナー：オフラインで開けるようにするサービスワーカー
 // 版を変えるときは VERSION を上げる。ページ（index.html）はネットを先に見て、つながらなければしまった物を返す。
-const VERSION = "2026-12-20-2";
+const VERSION = "2026-12-20-3";
 const CACHE = "sokuryo-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
@@ -33,5 +33,11 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  e.respondWith((async () => (await caches.match(req)) || fetch(req))());
+  e.respondWith((async () => {
+    const hit = await caches.match(req);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (res.ok && url.pathname.includes("/past/")) (await caches.open(CACHE)).put(req, res.clone());
+    return res;
+  })());
 });
