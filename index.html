@@ -110,6 +110,16 @@ nav.tabs a.on{color:var(--red);font-weight:700}
 .step b{display:block;font-size:15px}
 .pass{font-weight:700}.pass.ok{color:var(--ok)}.pass.ng{color:var(--ng)}
 .hint{font-size:13px;color:var(--mute);margin-top:4px}
+.pgrid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin:10px 0 6px}
+.pc{display:block;aspect-ratio:1;border-radius:3px;background:var(--soft);border:1px solid var(--line)}
+.pc.ok{background:var(--ok);border-color:var(--ok)}.pc.ng{background:var(--ng);border-color:var(--ng)}
+.pc.u{box-shadow:inset 0 0 0 2px var(--yel)}
+.arow{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.abtn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.abtn button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:17px}
+.abtn button.on{background:var(--deep);color:var(--deepink);border-color:var(--deep)}
+.ubtn{min-height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--mute)}
+.ubtn.on{background:var(--yel);color:#1b1b1b;border-color:var(--yel);font-weight:700}
 @media(prefers-reduced-motion:no-preference){.fill,.prog div{transition:width .3s}}
 </style>
 </head>
@@ -267,19 +277,21 @@ const CARDS = [
 
 /* ===== 公式過去問（国土地理院） ===== */
 const PAST = [
- {y:'R8',label:'令和8年（2026）',am:['000278970'],aa:'000278971',pm:['000278972','000278973'],pa:'000279272'},
- {y:'R7',label:'令和7年（2025）',am:['000270172','000270173'],aa:'000270179',pm:['000270174','000270176'],pa:'000271324'},
- {y:'R6',label:'令和6年（2024）',am:['000257603'],aa:'000259611',pm:['000257604'],pa:'000259612'},
- {y:'R5',label:'令和5年（2023）',am:['000249816'],aa:'000250861',pm:['000249817'],pa:'000250864'},
- {y:'R4',label:'令和4年（2022）',am:['000240135'],aa:'000241385',pm:['000240136'],pa:'000241386'}
+ {y:'R8',label:'令和8年（2026）',am:['000278970'],aa:'000278971',pm:['000278972','000278973'],pa:'000279272',k:[4,4,4,4,3,5,3,5,3,4,3,1,4,2,2,1,2,1,2,3,4,5,3,3,4,5,5,2]},
+ {y:'R7',label:'令和7年（2025）',am:['000270172','000270173'],aa:'000270179',pm:['000270174','000270176'],pa:'000271324',k:[2,4,1,2,2,2,3,1,5,4,2,5,5,3,2,1,3,3,3,4,4,5,4,2,2,4,3,2]},
+ {y:'R6',label:'令和6年（2024）',am:['000257603'],aa:'000259611',pm:['000257604'],pa:'000259612',k:[1,3,4,2,1,5,2,5,4,4,2,1,3,2,1,2,5,2,3,5,3,1,1,2,4,4,2,5]},
+ {y:'R5',label:'令和5年（2023）',am:['000249816'],aa:'000250861',pm:['000249817'],pa:'000250864',k:[1,4,2,5,3,3,5,4,5,3,3,4,2,3,2,4,2,1,1,3,4,4,1,3,1,4,2,4]},
+ {y:'R4',label:'令和4年（2022）',am:['000240135'],aa:'000241385',pm:['000240136'],pa:'000241386',k:[5,1,4,4,2,2,4,5,5,5,1,4,5,4,1,3,2,3,5,4,2,5,2,4,1,2,4,1]}
 ];
+const PAST_SRC = 'https://www.gsi.go.jp/LAW/SHIKEN/past.html';
 
 /* ===== 状態 ===== */
 const KEY = 'sokuryoshi_v1';
 const INT = [0,1,2,4,8,16,32];
-const blank = ()=>({v:1,q:{},g:{},k:{},days:{},past:{},flags:{},set:{newPerDay:10,calcPerDay:5,cardPerDay:2},upd:0});
+const blank = ()=>({v:1,q:{},g:{},k:{},days:{},past:{},pl:{},pq:{},pm:{},cur:null,flags:{},set:{newPerDay:10,calcPerDay:5,cardPerDay:2},upd:0});
 let S = blank();
 try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(blank(),JSON.parse(t));}catch(e){}
+try{for(const y in S.past){const r=S.past[y];if(r&&r.pm!=null&&!(S.pm[y]&&S.pm[y].length))S.pm[y]=[{d:r.at||'2026-12-20',s:r.pm}];}}catch(e){}
 const ymd = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today = ()=>ymd(new Date());
 const addDays = (n)=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d);};
@@ -318,12 +330,12 @@ function drawStaff(){const el=document.getElementById('staff');const est=estimat
  const mk=est==null?'':`<g><line x1="18" x2="74" y1="${yv(est)}" y2="${yv(est)}" stroke="#f2c230" stroke-width="4"/><text x="84" y="${yv(est)+5}" fill="#f3f6f1" font-size="15" font-family="Barlow Condensed" font-weight="700" text-anchor="end">${est}</text></g>`;
  el.innerHTML=`<svg viewBox="0 0 92 ${h}" preserveAspectRatio="xMidYMid meet" role="img"><title>午前の推定得点</title><rect x="30" y="${top}" width="32" height="${bot-top}" fill="#ffffff"/>${seg}<line x1="22" x2="70" y1="${y450}" y2="${y450}" stroke="#f3f6f1" stroke-width="2" stroke-dasharray="4 3"/><text x="2" y="${y450-4}" fill="#f3f6f1" font-size="11">合格450</text>${mk}<text x="46" y="${h-1}" fill="#f3f6f1" font-size="10" text-anchor="middle">${est==null?'20問解くと表示':'午前推定'}</text></svg>`;}
 
-function route(){const h=(location.hash||'#home').slice(1);const t=TABS.some(x=>x[0]===h)?h:'home';document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));header();({home,drill,calc,essay,past})[t]();window.scrollTo(0,0);}
+function route(){clearInterval(ptimer);const h=(location.hash||'#home').slice(1);const t=TABS.some(x=>x[0]===h)?h:'home';document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));header();({home,drill,calc,essay,past})[t]();window.scrollTo(0,0);}
 addEventListener('hashchange',route);
 
 function home(){const ph=phase();const c=menuCounts();const est=estimate();
  const bars=FKEYS.map(f=>{const a=fieldAcc(f);const p=a.p==null?0:a.p;return`<div class="bar"><span>${FIELDS[f]}</span><div class="track"><div class="fl${a.p!=null&&a.p<0.643?' low':''}" style="width:${Math.round(p*100)}%"></div><i></i></div><b class="num">${a.p==null?'—':Math.round(p*100)+'%'}</b></div>`;}).join('');
- const steps=[[1,'12月〜2月末　基礎固め','分野別の択一と計算ドリルを毎日。午前の18問正解（450点）を超える力をつける。'],[2,'3月〜4月15日　過去問','国土地理院の過去問（令和4〜8年）の午前を1年分ずつ時間を計って解き、得点を記録。間違えた分野をこのアプリで反復。'],[3,'4月16日〜試験前日　記述と仕上げ','午後は必須No.1と選択2題。記述カードと過去問の午後で、書く練習をする。']];
+ const steps=[[1,'12月〜2月末　基礎固め','分野別の択一と計算ドリルを毎日。午前の18問正解（450点）を超える力をつける。'],[2,'3月〜4月15日　過去問','過去問タブで令和4〜8年の午前を1年分ずつ時間を計って解き、間違えた問題だけを全部正解するまで回す。間違えた分野をこのアプリで反復。'],[3,'4月16日〜試験前日　記述と仕上げ','午後は必須No.1と選択2題。記述カードと過去問の午後で、書く練習をする。']];
  V.innerHTML=`<h2>今日のメニュー</h2>
  <div class="menu"><div><span>復習</span><b class="num">${c.due}</b><span>問</span></div><div><span>新しい問題</span><b class="num">${c.fresh}</b><span>問</span></div><div><span>計算</span><b class="num">${c.calc}</b><span>問</span></div></div>
  <button class="big" id="go">今日のメニューを始める</button>
@@ -407,17 +419,71 @@ function essay(){const t=today();const groups=['all',...new Set(CARDS.map(c=>c.g
  const sh=document.getElementById('show');if(sh)sh.onclick=()=>{eshow=true;essay();};
  V.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;const rr=S.k[ecur.id]||{b:0};rr.b=s===3?Math.min(6,rr.b+1):s===2?Math.max(1,rr.b):1;rr.d=addDays(s===1?1:INT[rr.b]);rr.last=s;S.k[ecur.id]=rr;S.days[t]=(S.days[t]||0)+1;save();eshow=false;const i=pool.indexOf(ecur);const nd=pool.filter(c=>c!==ecur&&(!S.k[c.id]||S.k[c.id].d<=t));ecur=nd[0]||pool[(i+1)%pool.length];header();essay();});}
 
-function past(){V.innerHTML=`<h2>公式過去問</h2><p class="muted">国土地理院が公開している問題と解答です。午前は3時間の中で解くので、1年分を通しで、時間を計って解くのがおすすめ。解いたら点数を入れると合否を判定します。</p>
- ${PAST.map(p=>{const r=S.past[p.y]||{};const am=r.am==null?'':r.am,pm=r.pm==null?'':r.pm;return`<div class="card"><h3 style="margin-top:0">${p.label}</h3>
- <div class="links">午前：${p.am.map((u,i)=>`<a href="${GSI+u}.pdf">問題${p.am.length>1?i+1:''}</a>`).join('')}<a href="${GSI+p.aa}.pdf">解答</a><br>午後：${p.pm.map((u,i)=>`<a href="${GSI+u}.pdf">問題${p.pm.length>1?i+1:''}</a>`).join('')}<a href="${GSI+p.pa}.pdf">解答例</a></div>
- <div class="row" style="margin-top:8px"><label for="am${p.y}">午前の正解数</label><input type="number" id="am${p.y}" data-y="${p.y}" data-k="am" min="0" max="28" value="${am}"><span class="muted">/28</span></div>
- <div class="row" style="margin-top:6px"><label for="pm${p.y}">午後の自己採点</label><input type="number" id="pm${p.y}" data-y="${p.y}" data-k="pm" min="0" max="700" value="${pm}"><span class="muted">/700</span></div>
- <p class="pass" id="res${p.y}"></p></div>`;}).join('')}
- <p class="links"><a href="https://www.gsi.go.jp/LAW/SHIKEN/past.html">過去問の一覧（国土地理院）</a><a href="https://www.gsi.go.jp/LAW/R9shiken_00001.html">令和9年の受験案内</a></p>
- <p class="muted">令和6年以前は科目名が旧名称（多角・GNSS・水準・地形・写真・地図編集）です。法令や規程の改正で、昔の正答が今は違うことがあります。</p>`;
- PAST.forEach(p=>judge(p.y));
- V.querySelectorAll('input[data-y]').forEach(inp=>inp.oninput=()=>{const y=inp.dataset.y,k=inp.dataset.k;const r=S.past[y]||{};const max=k==='am'?28:700;r[k]=inp.value===''?null:Math.max(0,Math.min(max,Math.round(+inp.value)));r.at=today();S.past[y]=r;save();judge(y);});}
-function judge(y){const el=document.getElementById('res'+y);if(!el)return;const r=S.past[y]||{};if(r.am==null){el.textContent='';return;}const am=r.am*25;let s=`午前 ${am}点`;let ok=am>=450;if(r.pm!=null){s+=` ＋ 午後 ${r.pm}点 ＝ ${am+r.pm}点`;ok=ok&&am+r.pm>=910;s+=ok?'：合格ライン到達':'：合格ラインまであと'+Math.max(0,450-am,910-am-r.pm)+'点';}else{s+=am>=450?'：午前は合格ライン到達':`：午前の合格ラインまであと${450-am}点（${Math.ceil((450-am)/25)}問）`;}el.textContent=s;el.className='pass '+(ok?'ok':'ng');}
+/* ===== 公式過去問：午前の周回 ===== */
+let ptimer=null, presult=null, parmed=false;
+const pkey=(y,q)=>y+'-'+q;
+const prec=(y,q)=>(S.pq[y]||{})[q];
+const pyear=y=>PAST.find(p=>p.y===y);
+function pwrong(y){const p=pyear(y);const out=[];for(let q=1;q<=28;q++){const r=prec(y,q);if(r&&(r.last===0||r.u))out.push(q);}return out;}
+function pwrongAll(){const out=[];PAST.forEach(p=>pwrong(p.y).forEach(q=>out.push({y:p.y,q})));return out;}
+function pdfLinks(p,kind){const list=kind==='am'?p.am:p.pm;return list.map((u,i)=>`<a href="${GSI+u}.pdf">問題${list.length>1?i+1:''}</a>`).join('')+`<a href="${GSI+(kind==='am'?p.aa:p.pa)}.pdf">${kind==='am'?'正答':'解答例'}</a>`;}
+function pastStart(items,mode){S.cur={items,mode,ans:{},u:{},start:Date.now()};presult=null;parmed=false;save();pastRun();}
+function past(){clearInterval(ptimer);if(presult)return pastResult();if(S.cur&&S.cur.items)return pastRun();
+ const all=pwrongAll();
+ V.innerHTML=`<h2>公式過去問</h2>
+ <p class="muted">問題は国土地理院の公式PDFで読み、答えはここで選んで採点します。年度を通しで解いたあとは「間違えた問題だけ」で、全部正解するまで何周でも回せます。迷った問題に「迷った」を付けると、正解しても次の周に残ります。</p>
+ ${all.length?`<button class="big" id="pall">全年度の間違いだけ解く（${all.length}問）</button>`:''}
+ ${PAST.map(p=>{const laps=(S.pl[p.y]||[]).filter(l=>l.n===28);const last=laps[laps.length-1];const best=laps.reduce((m,l)=>Math.max(m,l.c),-1);const w=pwrong(p.y);const man=S.past[p.y]&&S.past[p.y].am;
+  const cells=Array.from({length:28},(_,i)=>{const r=prec(p.y,i+1);const c=!r?'':r.last?'ok':'ng';return`<i class="pc ${c}${r&&r.u?' u':''}" title="問${i+1}"></i>`;}).join('');
+  return`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${p.label}</h3><span class="pill ${best>=18?'ok':best>=0?'ng':''}">${best>=0?`最高 ${best}/28`:man!=null?`手入力 ${man}/28`:'未着手'}</span></div>
+  <div class="pgrid">${cells}</div>
+  <p class="muted" style="margin:4px 0">${laps.length?`通し ${laps.length}周 ・ 前回 ${last.c}/28（${last.c*25}点）`:'まだ通しで解いていません'}${w.length?` ・ 残りの間違い ${w.length}問`:''}</p>
+  <div class="row"><button class="btn fill" data-full="${p.y}">通しで解く</button>${w.length?`<button class="btn" data-wrong="${p.y}">間違いだけ（${w.length}問）</button>`:''}</div>
+  <div class="links" style="margin-top:6px">午前：${pdfLinks(p,'am')}</div></div>`;}).join('')}
+ <h2>午後（記述式）</h2>
+ <p class="muted">記述は自動では採点できないので、公式の解答例と見比べて自己採点し、点数を記録します（必須300点＋選択2題×200点＝700点）。周ごとに記録が残ります。</p>
+ ${PAST.map(p=>{const h=S.pm[p.y]||[];const laps=(S.pl[p.y]||[]).filter(l=>l.n===28);const am=laps.length?Math.max(...laps.map(l=>l.c))*25:(S.past[p.y]&&S.past[p.y].am!=null?S.past[p.y].am*25:null);const pm=h.length?h[h.length-1].s:null;let j='';if(am!=null&&pm!=null){const ok=am>=450&&am+pm>=910;j=`<p class="pass ${ok?'ok':'ng'}">午前 ${am}点 ＋ 午後 ${pm}点 ＝ ${am+pm}点：${ok?'合格ライン到達':'合格ラインまであと'+Math.max(0,450-am,910-am-pm)+'点'}</p>`;}
+  return`<div class="card"><h3 style="margin-top:0">${p.label}</h3><div class="links">午後：${pdfLinks(p,'pm')}</div>
+  <div class="row" style="margin-top:8px"><label for="pm${p.y}">自己採点</label><input type="number" id="pm${p.y}" min="0" max="700" inputmode="numeric"><span class="muted">/700</span><button class="btn" data-pm="${p.y}">記録</button></div>
+  ${h.length?`<p class="muted">${h.map(x=>`${x.d.slice(5).replace('-','/')} ${x.s}点`).join(' ・ ')}</p>`:''}${j}</div>`;}).join('')}
+ <h3>入っている年度</h3>
+ <p>令和4〜8年の5回分です。国土地理院が今公開している過去問は直近5年分だけなので、令和3年以前（令和3年〜平成27年の7回分）は入れていません。</p>
+ <p class="muted">出典：国土地理院ウェブサイト「測量士・測量士補試験問題・解答例及び実施結果」（<a href="${PAST_SRC}">${PAST_SRC}</a>）。正答番号を国土地理院の解答一覧から転記し、採点の機能に組み込んで利用しています。法令や規程の改正で、昔の正答が今は違うことがあります。</p>
+ <p class="links"><a href="https://www.gsi.go.jp/LAW/R9shiken_00001.html">令和9年の受験案内</a></p>`;
+ const pa=document.getElementById('pall');if(pa)pa.onclick=()=>pastStart(all,'全年度の間違い');
+ V.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>{const y=b.dataset.full;pastStart(Array.from({length:28},(_,i)=>({y,q:i+1})),pyear(y).label+' 通し');});
+ V.querySelectorAll('[data-wrong]').forEach(b=>b.onclick=()=>{const y=b.dataset.wrong;pastStart(pwrong(y).map(q=>({y,q})),pyear(y).label+' 間違いだけ');});
+ V.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const y=b.dataset.pm;const inp=document.getElementById('pm'+y);if(inp.value==='')return;const s=Math.max(0,Math.min(700,Math.round(+inp.value)));(S.pm[y]=S.pm[y]||[]).push({d:today(),s});save();past();});}
+function fmtT(ms){const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return`${h?h+'時間':''}${m}分${String(s%60).padStart(2,'0')}秒`;}
+function pastRun(){const c=S.cur;const groups=[];c.items.forEach(it=>{let g=groups.find(x=>x.y===it.y);if(!g){g={y:it.y,qs:[]};groups.push(g);}g.qs.push(it.q);});
+ const done=c.items.filter(it=>c.ans[pkey(it.y,it.q)]).length;
+ V.innerHTML=`<div class="qhead"><span>${c.mode}</span><span id="ptime"></span></div><div class="prog"><div id="pprog" style="width:${done/c.items.length*100}%"></div></div>
+ <p class="muted">PDFで問題を読んで、番号を選ぶ。本番の午前は2時間30分です。途中でアプリを閉じても答えは残ります。</p>
+ ${groups.map(g=>{const p=pyear(g.y);return`<div class="card"><h3 style="margin-top:0">${p.label}</h3><div class="links">問題：${p.am.map((u,i)=>`<a href="${GSI+u}.pdf">PDF${p.am.length>1?i+1:''}</a>`).join('')}</div>
+  ${g.qs.map(q=>{const k=pkey(g.y,q);const a=c.ans[k];return`<div class="arow"><b>問${q}</b><span class="abtn">${[1,2,3,4,5].map(n=>`<button data-k="${k}" data-n="${n}" class="${a===n?'on':''}" aria-label="問${q} ${n}番">${n}</button>`).join('')}</span><button class="ubtn${c.u[k]?' on':''}" data-u="${k}">迷った</button></div>`;}).join('')}</div>`;}).join('')}
+ <p class="muted" id="pmsg"></p>
+ <button class="big" id="pgrade">採点する（${done}/${c.items.length} 回答）</button>
+ <div class="row" style="margin-bottom:24px"><button class="btn" id="pleave">あとで続ける</button><button class="btn" id="pdrop">この回をやめる</button></div>`;
+ const tick=()=>{const el=document.getElementById('ptime');if(el)el.textContent='経過 '+fmtT(Date.now()-c.start);else clearInterval(ptimer);};clearInterval(ptimer);tick();ptimer=setInterval(tick,1000);
+ const upd=()=>{const d=c.items.filter(it=>c.ans[pkey(it.y,it.q)]).length;document.getElementById('pprog').style.width=d/c.items.length*100+'%';document.getElementById('pgrade').textContent=`採点する（${d}/${c.items.length} 回答）`;};
+ V.querySelectorAll('.abtn button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,n=+b.dataset.n;c.ans[k]=c.ans[k]===n?undefined:n;if(c.ans[k]===undefined)delete c.ans[k];b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n===c.ans[k]));parmed=false;document.getElementById('pmsg').textContent='';upd();save();});
+ V.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(c.u[k])delete c.u[k];else c.u[k]=1;b.classList.toggle('on',!!c.u[k]);save();});
+ document.getElementById('pleave').onclick=()=>{clearInterval(ptimer);S.cur.left=true;save();pastHome();};
+ let dropArm=false;document.getElementById('pdrop').onclick=e=>{if(!dropArm){dropArm=true;e.target.textContent='本当にやめる（答えは消える）';return;}clearInterval(ptimer);S.cur=null;save();past();};
+ document.getElementById('pgrade').onclick=()=>{const left=c.items.length-c.items.filter(it=>c.ans[pkey(it.y,it.q)]).length;if(left&&!parmed){parmed=true;document.getElementById('pmsg').textContent=`まだ答えていない問題が${left}問あります。もう一度押すと、空欄は不正解として採点します。`;return;}pastGrade();};}
+function pastHome(){const keep=S.cur;S.cur=null;past();S.cur=keep;V.insertAdjacentHTML('afterbegin',`<div class="card"><b>解きかけの回があります（${keep.mode}）</b><div class="row" style="margin-top:8px"><button class="btn fill" id="presume">続きを解く</button></div></div>`);document.getElementById('presume').onclick=()=>{delete S.cur.left;save();pastRun();};}
+function pastGrade(){clearInterval(ptimer);const c=S.cur;const t=today();const secs=Math.round((Date.now()-c.start)/1000);const per={};const rows=[];
+ c.items.forEach(it=>{const p=pyear(it.y);const k=pkey(it.y,it.q);const a=c.ans[k];const right=p.k[it.q-1];const ok=a===right;S.pq[it.y]=S.pq[it.y]||{};const r=S.pq[it.y][it.q]||{n:0,c:0};r.n++;if(ok)r.c++;r.last=ok?1:0;if(c.u[k])r.u=1;else delete r.u;S.pq[it.y][it.q]=r;(per[it.y]=per[it.y]||{n:0,c:0});per[it.y].n++;if(ok)per[it.y].c++;rows.push({y:it.y,q:it.q,a,right,ok,u:!!c.u[k]});});
+ Object.keys(per).forEach(y=>{(S.pl[y]=S.pl[y]||[]).push({d:t,n:per[y].n,c:per[y].c,t:secs,m:c.mode});});
+ S.days[t]=(S.days[t]||0)+c.items.length;
+ presult={mode:c.mode,rows,secs,per};S.cur=null;save();header();pastResult();}
+function pastResult(){const r=presult;const n=r.rows.length,c=r.rows.filter(x=>x.ok).length;const full=n===28&&Object.keys(r.per).length===1;
+ V.innerHTML=`<h2>${r.mode}の結果</h2>
+ <div class="menu"><div><span>正解</span><b class="num">${c}</b><span>/ ${n}問</span></div><div><span>${full?'午前の点数':'正答率'}</span><b class="num">${full?c*25:Math.round(c/n*100)}</b><span>${full?'/ 700点':'%'}</span></div><div><span>時間</span><b class="num" style="font-size:22px">${fmtT(r.secs*1000)}</b></div></div>
+ ${full?`<p class="pass ${c>=18?'ok':'ng'}">${c>=18?'午前の合格ライン（18問・450点）を超えました':`午前の合格ラインまであと${18-c}問（${(18-c)*25}点）`}</p>`:''}
+ <div class="card">${r.rows.map(x=>`<div class="item"><div>${pyear(x.y).label.slice(0,4)} 問${x.q}<small>あなた ${x.a||'空欄'} ／ 正答 ${x.right}${x.u?' ・ 迷った':''}</small></div><span class="pill ${x.ok?'ok':'ng'}">${x.ok?'○':'×'}</span></div>`).join('')}</div>
+ <button class="big" id="pback">過去問の一覧へ</button>`;
+ document.getElementById('pback').onclick=()=>{presult=null;past();window.scrollTo(0,0);};}
 
 route();
 
