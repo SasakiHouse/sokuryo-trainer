@@ -148,6 +148,7 @@ table.qt{border-collapse:collapse;margin:10px 0;font-size:14px;min-width:100%}ta
 <div class="banner" id="deadline" hidden><div class="wrap"><b>願書は2027年1月14日（木）の消印まで。</b> 残り<span id="dl"></span>日。<a href="https://www.gsi.go.jp/LAW/R9shiken_00001.html">国土地理院の受験案内</a></div></div>
 <main class="wrap" id="view"></main>
 <nav class="tabs" id="tabs"></nav>
+<script src="bank.js"></script>
 <script>
 {
 /* ===== 基本情報（国土地理院 令和9年受験案内・過去問ページより） ===== */
@@ -158,7 +159,7 @@ const FIELDS = {law:'法規・一般', geo:'測地測量', map:'測図測量・G
 const FKEYS = Object.keys(FIELDS);
 
 /* ===== 択一問題（AI作成の類題） ===== */
-const Q = [
+const BASIC = [
 ['law','測量法の「公共測量」の説明として、正しいものはどれか。','基本測量以外の測量のうち、実施に要する費用の全部又は一部を国又は公共団体が負担し、又は補助して実施するもの（局地的なものや高い精度を必要としないものなど政令で定めるものを除く）',['国土地理院が行う、すべての測量の基礎となる測量','民間事業者が自らの費用で行う測量のうち、面積が1km²を超えるもの','都道府県が行う測量に限られ、市町村が行う測量は含まない','建物に関する測量も含め、国が費用を負担するすべての測量'],'すべての測量の基礎は「基本測量」（国土地理院が実施）。公共測量は国・公共団体が費用を負担・補助する測量で、局地的な測量や高い精度を必要としない測量は政令で除かれる。'],
 ['law','測量計画機関が公共測量を実施しようとするとき、観測機械の種類、観測法、計算法などを定めた作業規程について、測量法上必要な手続きはどれか。','あらかじめ国土交通大臣の承認を得る',['国土地理院の長に届け出るだけでよい','都道府県知事の承認を得る','測量作業機関が独自に定め、承認は不要','公益社団法人日本測量協会の認定を受ける'],'作業規程は「あらかじめ国土交通大臣の承認を得なければならない」。手続きの実務は国土地理院を通じて行う。変更するときも同じ。'],
 ['law','公共測量を実施しようとするとき、測量計画機関が実施計画書を提出して求めなければならないものはどれか。','国土地理院の長の技術的助言',['国土交通大臣の承認','都道府県知事の許可','測量作業機関の同意','総務大臣の届出受理'],'実施計画書は国土地理院の長に提出して「技術的助言」を求める。作業規程の「承認」と混同しやすいので区別して覚える。'],
@@ -220,12 +221,15 @@ const Q = [
 ['app','用地測量の境界確認について、正しいものはどれか。','現地で関係権利者の立会いを得て境界点を確認する',['資料だけで境界を決め、立会いは不要','測量作業機関の判断だけで境界を決める','境界確認は面積計算の後に行う','立会いは測量計画機関の職員だけで行う'],'確認した境界点に境界杭を設置する。'],
 ['app','円曲線の始点を表す記号はどれか。','BC',['EC','IP','SP','KE'],'BC：曲線始点、EC：曲線終点、IP：交点、SP：曲線中点。']
 ].map((r,i)=>({id:'q'+i,f:r[0],q:r[1],a:r[2],w:r[3],e:r[4],k:r[5]||5}));
+/* 本番と同じ形式のオリジナル問題（模試A・B 各28問、bank.js） */
+const Q=(window.BANK||[]).map(b=>({id:b.id,f:b.f,set:b.set,slot:b.slot,b}));
 
 /* ===== 計算ドリル（数値は毎回ランダム） ===== */
 const R_ = (a,b,s=1)=>Math.round((a+Math.random()*(b-a))/s)*s;
 const pick = a=>a[Math.floor(Math.random()*a.length)];
 const fx = (v,d)=>Number(v).toFixed(d);
 const cm = v=>Number(v).toLocaleString('ja-JP');
+const nf = (v,d)=>Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rad = d=>d*Math.PI/180;
 const RHO = 206265;
 const dms = d=>{let s=Math.round(d*3600);const D=Math.floor(s/3600);s-=D*3600;const M=Math.floor(s/60);s-=M*60;return `${D}°${String(M).padStart(2,'0')}′${String(s).padStart(2,'0')}″`;};
@@ -249,7 +253,17 @@ const G = {
  defl:{f:'app',t:'偏角法の偏角',g(){const R=R_(100,500,10),l=pick([10,12.5,15,20]);const d=l/(2*R)*180/Math.PI;return{q:`曲線半径 ${R}m の円曲線で、弦長 ${l}m（弧長と等しいとみなす）に対する偏角はいくらか。`,a:dms(d),w:[dms(d*2),dms(d/2),dms(l/R),dms(d*1.1)],s:`δ = l / 2R (rad) = ${l} / ${2*R} rad<br>= ${fx(d,5)}° = ${dms(d)}`};}},
  area:{f:'app',t:'座標法による面積',g(){const P=[[R_(0,40,0.01),R_(0,40,0.01)],[R_(60,110,0.01),R_(0,40,0.01)],[R_(60,110,0.01),R_(70,120,0.01)],[R_(0,40,0.01),R_(70,120,0.01)]];let s=0;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=P[(i+3)%4];s+=a[0]*(b[1]-c[1]);}const A=Math.abs(s)/2;return{q:`4点 ${P.map((p,i)=>`P${i+1}(X=${fx(p[0],2)}, Y=${fx(p[1],2)})`).join('、')} を順に結んだ土地の面積は何m²か。`,a:`${fx(A,2)}m²`,w:[`${fx(A*2,2)}m²`,`${fx(A*0.95,2)}m²`,`${fx(A*1.05,2)}m²`,`${fx(A/2,2)}m²`],s:`2A = |Σ Xi (Yi+1 − Yi−1)| = ${fx(Math.abs(s),3)}<br>A = ${fx(A,2)}m²（最後に2で割るのを忘れない）`};}},
  swath:{f:'pc',t:'航空レーザのスキャン幅',g(){const H=R_(500,2500,50),t=pick([30,40,50,60]);const W=2*H*Math.tan(rad(t/2));return{q:`対地高度 ${cm(H)}m、スキャン角（全角）${t}° で航空レーザ計測をする。地表のスキャン幅は何mか。`,a:`${fx(W,0)}m`,w:[`${fx(2*H*Math.tan(rad(t)),0)}m`,`${fx(H*Math.tan(rad(t/2)),0)}m`,`${fx(2*H*Math.sin(rad(t/2)),0)}m`,`${fx(W*1.2,0)}m`],s:`W = 2H·tan(θ/2) = 2 × ${H} × tan${t/2}° = ${fx(W,0)}m`};}},
- dens:{f:'pc',t:'航空レーザの点密度',g(){const k=pick([100,150,200,300]),v=pick([180,200,220,250]),W=R_(400,1200,50);const d=k*1000/(v/3.6*W);return{q:`パルス発射回数 ${k}kHz、対地速度 ${v}km/h、スキャン幅 ${W}m で計測した。すべてのパルスが地表で1点ずつ得られるとき、平均点密度は1m²あたり何点か。`,a:`${fx(d,2)}点/m²`,w:[`${fx(k*1000/(v*W),2)}点/m²`,`${fx(d*3.6,2)}点/m²`,`${fx(d/2,2)}点/m²`,`${fx(d*2,2)}点/m²`],s:`1秒あたりの点数 ÷ 1秒あたりの計測面積<br>= ${k*1000} / (${fx(v/3.6,2)}m/s × ${W}m) = ${fx(d,2)}点/m²（km/h → m/s は ÷3.6）`};}}
+ dens:{f:'pc',t:'航空レーザの点密度',g(){const k=pick([100,150,200,300]),v=pick([180,200,220,250]),W=R_(400,1200,50);const d=k*1000/(v/3.6*W);return{q:`パルス発射回数 ${k}kHz、対地速度 ${v}km/h、スキャン幅 ${W}m で計測した。すべてのパルスが地表で1点ずつ得られるとき、平均点密度は1m²あたり何点か。`,a:`${fx(d,2)}点/m²`,w:[`${fx(k*1000/(v*W),2)}点/m²`,`${fx(d*3.6,2)}点/m²`,`${fx(d/2,2)}点/m²`,`${fx(d*2,2)}点/m²`],s:`1秒あたりの点数 ÷ 1秒あたりの計測面積<br>= ${k*1000} / (${fx(v/3.6,2)}m/s × ${W}m) = ${fx(d,2)}点/m²（km/h → m/s は ÷3.6）`};}},
+ ecc2:{f:'geo',t:'偏心観測から基準点間の距離',g(){const S1=R_(800,2000,0.001),e=R_(5,25,0.001),al=pick([30,45,60,120,135,150]);const S=Math.sqrt(S1*S1+e*e-2*S1*e*Math.cos(rad(al)));const g=v=>nf(v,3)+'m';return{q:`基準点Aに障害物があったため、偏心点A1から基準点Bを観測した。A1–B間の距離 S1＝${nf(S1,3)}m、偏心距離 e＝${nf(e,3)}m、偏心角 α（A1においてB方向からA方向まで時計回りに測った角）＝${al}°。基準点A–B間の距離 S は何mか。`,a:g(S),w:[g(S1-e),g(S1+e),g(Math.sqrt(S1*S1+e*e)),g(Math.sqrt(S1*S1+e*e+2*S1*e*Math.cos(rad(al))))],s:`余弦定理で S²＝S1²＋e²−2·S1·e·cos α。S＝${nf(S,3)}m。`};}},
+ red:{f:'geo',t:'斜距離から基準面上の距離（2段）',g(){const D=R_(500,2500,0.001),a=R_(2,8,0.5),Hm=R_(50,600,10),N=R_(30,42,0.5),Rr=6370000;const Sh=D*Math.cos(rad(a));const S0=Sh*(1-(Hm+N)/Rr);const g=v=>nf(v,3)+'m';return{q:`斜距離 ${nf(D,3)}m、高低角（往復の平均）${dms(a)} を得た。2点の平均標高は ${Hm}m、ジオイド高は ${N}m、地球の平均曲率半径は 6,370km とする。基準面上の距離は何mか。`,a:g(S0),w:[g(Sh),g(Sh*(1-Hm/Rr)),g(D*(1-(Hm+N)/Rr)),g(Sh*(1+(Hm+N)/Rr))],s:`まず水平距離 D cos α＝${nf(Sh,3)}m。楕円体高 ${Hm}＋${N}＝${Hm+N}m なので、×(1−${Hm+N}/6,370,000) で ${nf(S0,3)}m。`};}},
+ rodc:{f:'geo',t:'標尺補正をして標高を求める（2段）',g(){const HA=R_(20,200,0.0001),dh=R_(5,40,0.0001)*pick([1,-1]),t=pick([5,10,15,25,30]),c0=pick([5,8,10,-6]),k=1.0;const corr=dh*(c0+(t-20)*k)*1e-6;const HB=HA+dh+corr;const g=v=>fx(v,4)+'m';return{q:`既知点A（標高 ${fx(HA,4)}m）から点Bまで水準測量を行い、観測高低差 ${dh>0?'+':''}${fx(dh,4)}m を得た。観測時の平均気温は ${t}℃。標尺改正数は 20℃ において ${c0>0?'+':''}${c0}μm/m、膨張係数は +1.0×10⁻⁶/℃。標尺補正後の点Bの標高は何mか。`,a:g(HB),w:[g(HA+dh),g(HA+dh-corr),g(HA+dh+dh*c0*1e-6),g(HA+dh+dh*(t-20)*k*1e-6)].filter(x=>x!==g(HB)),s:`補正量＝高低差×{改正数＋(気温−20)×膨張係数}＝${fx(dh,4)}×(${c0}${t>=20?'+':''}${t-20})×10⁻⁶＝${fx(corr*1000,2)}mm。点Bは ${fx(HB,4)}m。`};}},
+ ggrad:{f:'geo',t:'ジオイドの傾斜を考えて標高（2段）',g(){const HA=R_(20,300,0.01),NA=R_(30,42,0.01),hB=R_(20,350,0.01),L=R_(3,12,1),gr=pick([-0.08,-0.06,-0.05,-0.04,0.04,0.05,0.06,0.08]);const NB=NA+gr*L,HB=hB-NB;const g=v=>fx(v,2)+'m';return{q:`既知点Aの標高 ${fx(HA,2)}m、楕円体高 ${fx(HA+NA,2)}m。既知点Aから ${L},000m 離れた新点Bの楕円体高は ${fx(hB,2)}m。ジオイド高はAからBの方向へ 1,000m 当たり ${gr>0?'+':''}${gr}m の一様な変化をしている。新点Bの標高は何mか。`,a:g(HB),w:[g(hB-NA),g(hB-(NA-gr*L)),g(hB+NB),g(hB-NA-gr)],s:`点Aのジオイド高＝楕円体高−標高＝${fx(NA,2)}m。点Bは ${fx(NA,2)}${gr>0?'+':''}${fx(gr*L,2)}＝${fx(NB,2)}m。標高＝${fx(hB,2)}−${fx(NB,2)}＝${fx(HB,2)}m。`};}},
+ sigz:{f:'law',t:'誤差伝播：高低差 Z＝D sinθ',g(){const D=R_(100,500,1),th=pick([10,20,30,40,50]),sD=5+5e-6*D*1000,st=5/2e5;const a1=Math.sin(rad(th))*sD,a2=D*1000*Math.cos(rad(th))*st;const sZ=Math.hypot(a1,a2);const g=v=>fx(v,1)+'mm';const W=[g(a1),g(a2),g(a1+a2),g(Math.hypot(Math.cos(rad(th))*sD,D*1000*Math.sin(rad(th))*st))];return{q:`斜距離 D＝${D}.000m、高低角 θ＝${th}° を観測した。距離の精度（標準偏差）は（5＋5×10⁻⁶D）mm、角度の精度は 5″、1ラジアン＝2×10⁵″ とする。高低差 Z＝D sin θ の標準偏差は何mmか。`,a:g(sZ),w:W,s:`σZ²＝(sin θ・σD)²＋(D cos θ・σθ)²。σD＝${fx(sD,2)}mm、σθ＝2.5×10⁻⁵rad。${fx(a1,2)}² ＋ ${fx(a2,2)}² の平方根で ${fx(sZ,2)}mm。`};}},
+ ovl:{f:'map',t:'重複度の最大（標高差がある土地）',g(){for(;;){const f=pick([0.10,0.12]),px=pick([4,5,6]),gsd=pick([0.15,0.20,0.25]),h0=pick([0,100,200]),dh=pick([200,300,400,500]),p=pick([55,60]);const H=f*gsd/(px*1e-6);const ov=100*(1-(1-p/100)*(H-dh)/H);const a=Math.round(ov);const ws=[...new Set([p,a+3,a-2,Math.round(100*(1-(1-p/100)*H/(H-dh))),a+6])].filter(x=>x!==a).slice(0,4);if(ws.length<4||H<=dh*2)continue;return{q:`画面距離 ${f*100}cm、素子寸法 ${px}μm のカメラで、標高 ${h0}m から ${h0+dh}m の土地を撮影する。撮影基準面（標高 ${h0}m）での地上画素寸法は ${gsd*100}cm。同一コース内の重複度が最も高い所でも最小 ${p}% となるように計画した。撮影基準面での重複度は約何%か。`,a:a+'%',w:ws.map(x=>x+'%'),s:`基準面からの撮影高度 H＝${fx(H,0)}m。写真1枚の地上の長さは対地高度に比例し、基線長は一定。最も高い所の対地高度 ${fx(H-dh,0)}m で重複 ${p}% なので、基準面では 1−(1−${p/100})×${fx(H-dh,0)}/${fx(H,0)}＝${fx(ov,1)}%。`};}}},
+ tower:{f:'map',t:'起伏変位から高塔の高さ（3段）',g(){for(;;){const L=R_(800,2000,100),Lp=R_(4000,9000,100),r=R_(2500,5000,100),d=R_(30,120,1);const f=0.10,px=6e-6;const H=f*L/(Lp*px);const h=H*d/r;const g=v=>fx(v,1)+'m';const ws=[g(H*d/(r-d)),g(H*d/(r+d)),g(2*h),g(L/Lp*d)];if(new Set([g(h),...ws]).size<5)continue;return{q:`画面距離 10cm、素子寸法 6μm のカメラで鉛直撮影した。写真上で、長さ ${cm(L)}m の滑走路（標高0m）が ${cm(Lp)} 画素に写っている。標高0m に立つ鉄塔の先端は鉛直点から ${cm(r)} 画素の位置にあり、鉄塔の像の長さは ${d} 画素だった。鉄塔の高さは何mか。`,a:g(h),w:ws,s:`写真縮尺＝(${cm(Lp)}×6μm)/${cm(L)}m → 対地高度 H＝${fx(H,0)}m。起伏変位 Δr＝h·r/H より h＝H·Δr/r＝${fx(H,0)}×${d}/${cm(r)}＝${fx(h,1)}m。`};}}},
+ clo:{f:'app',t:'クロソイドを含む曲線部の長さ（3段）',g(){for(;;){const R=R_(100,400,10),A=R_(60,220,10),I=R_(40,100,1);const L=A*A/R,tau=L/(2*R);if(2*tau>rad(I)*0.7)continue;const C=R*(rad(I)-2*tau),tot=2*L+C;const g=v=>fx(v,2)+'m';return{q:`基本型クロソイド（対称型）で、円曲線の半径 R＝${R}m、クロソイドパラメータ A＝${A}m、交角 I＝${I}°。クロソイド始点から終点までの曲線部（クロソイド2本＋円曲線）の長さは何mか。`,a:g(tot),w:[g(R*rad(I)),g(2*L+R*rad(I)),g(2*L+R*(rad(I)-tau)),g(L+R*rad(I))],s:`クロソイド長 L＝A²/R＝${fx(L,2)}m。1本の接線角 τ＝L/(2R)＝${fx(tau,4)}rad。円曲線の中心角は I−2τ なので長さ ${fx(C,2)}m。合計 2L＋円曲線＝${fx(tot,2)}m。`};}}},
+ eccar:{f:'app',t:'補助点から境界点を求めて面積（2段）',g(){const X0=R_(-3000,3000,0.5),Y0=R_(-3000,3000,0.5);const A=[X0,Y0],B=[X0+R_(25,40,0.5),Y0+R_(-5,5,0.5)],D=[X0+R_(-5,5,0.5),Y0+R_(25,40,0.5)];const C=[X0+R_(30,45,0.5),Y0+R_(30,45,0.5)];const az=pick([30,45,60,120,135,150,210,225,240,300,315,330]),dd=pick([8,10,12,15]);const P=[C[0]-dd*Math.cos(rad(az)),C[1]-dd*Math.sin(rad(az))];const ar=p=>{let s=0;for(let i=0;i<p.length;i++){const[x1,y1]=p[i],[x2,y2]=p[(i+1)%p.length];s+=x1*y2-x2*y1;}return Math.abs(s)/2;};const C2=[P[0]+dd*Math.sin(rad(az)),P[1]+dd*Math.cos(rad(az))],C3=[P[0]-dd*Math.cos(rad(az)),P[1]-dd*Math.sin(rad(az))];const g=v=>nf(v,3)+'m²';const W=[...new Set([g(ar([A,B,P,D])),g(ar([A,B,C2,D])),g(ar([A,B,C3,D])),g(2*ar([A,B,C,D])),g(ar([A,B,C,D])+dd*dd),g(ar([A,B,C,D])-dd*dd)])].filter(x=>x!==g(ar([A,B,C,D]))).slice(0,4);const c=p=>`X＝${nf(p[0],3)}、Y＝${nf(p[1],3)}`;return{q:`境界点Cは直接観測できないため補助点Pから測った。A（${c(A)}）、B（${c(B)}）、D（${c(D)}）、P（${c(P)}）。PからCまでの距離 ${dd}.000m、Pにおける C の方向角 ${az}°。四角形 A，B，C，D の面積は何m²か。`,a:g(ar([A,B,C,D])),w:W,s:`C＝P＋(d cos α, d sin α)＝（${c(C)}）。座標法 S＝½|Σ(Xi·Yi+1 − Xi+1·Yi)| で ${nf(ar([A,B,C,D]),3)}m²。`};}},
+ along:{f:'pc',t:'航空レーザの進行方向の計測間隔',g(){const v=pick([50,55,60,65,70]),sr=pick([50,60,70,80,100,120]);const d=v/(2*sr);const g=x=>fx(x,2)+'m';return{q:`航空レーザ測量で、対地飛行速度 秒速 ${v}m、スキャンレート 毎秒 ${sr} 往復のとき、航空機直下の進行方向の計測間隔は何mか。`,a:g(d),w:[g(v/sr),g(v/(4*sr)),g(2*v/sr),g(v/(3*sr))],s:`1往復で直下を2回通るので、1秒に ${2*sr} 回。${v}÷${2*sr}＝${fx(d,3)}m。`};}},
 };
 const GKEYS = Object.keys(G);
 
@@ -373,28 +387,31 @@ function home(){const ph=phase();const c=menuCounts();const est=estimate();
 }
 
 function drill(){if(sess&&sess.i<sess.items.length){return renderItem();}
- const opts=[['menu','今日のメニュー'],['due','復習だけ'],['weak','苦手分野'],...FKEYS.map(f=>[f,FIELDS[f]])];
- V.innerHTML=`<h2>択一演習</h2><p class="muted">本番と同じ5択。間違えた問題は翌日、正解するたびに間隔を広げてまた出ます。</p>
+ const opts=[['menu','今日のメニュー'],['due','復習だけ'],['weak','苦手分野'],['mockA','模試A（28問）'],['mockB','模試B（28問）'],...FKEYS.map(f=>[f,FIELDS[f]]),['basic','基礎の一問一答']];
+ V.innerHTML=`<h2>択一演習</h2><p class="muted">本番の午前と同じ形式（5つの文から誤りを探す、a〜eの組合せ、穴埋め、多段の計算）のオリジナル問題です。模試A・Bは本番と同じ28問の並び。間違えた問題は翌日、正解するたびに間隔を広げてまた出ます。</p>
  <div class="chips">${opts.map(o=>`<button class="chip" data-o="${o[0]}">${o[1]}</button>`).join('')}</div>
  ${sess&&sess.items.length?`<div class="card"><b>${sess.title}：${sess.items.length}問中 ${sess.ok}問正解</b><p class="muted">${sess.ok/sess.items.length>=0.643?'合格ラインを超えています。':'合格ラインは64%。間違えた問題は明日また出ます。'}</p></div>`:''}
  <h3>分野ごとの問題数</h3><div class="list">${FKEYS.map(f=>{const all=Q.filter(q=>q.f===f);const done=all.filter(q=>S.q[q.id]).length;const a=fieldAcc(f);return`<div class="item"><div>${FIELDS[f]}<small>${all.length}問中 ${done}問 解いた</small></div><span class="pill ${a.p==null?'':a.p>=0.643?'ok':'ng'}">${a.p==null?'未着手':Math.round(a.p*100)+'%'}</span></div>`;}).join('')}</div>`;
  V.querySelectorAll('.chip').forEach(b=>b.onclick=()=>startDrill(b.dataset.o));}
 function startDrill(o){const t=today();let items;let title;
  if(o==='menu'){items=buildMenu();title='今日のメニュー';}
+ else if(o==='mockA'||o==='mockB'){const st=o.slice(-1);items=Q.filter(q=>q.set===st).sort((a,b)=>a.slot-b.slot).map(q=>({t:'q',id:q.id}));title='模試'+st;}
+ else if(o==='basic'){items=BASIC.slice().sort(()=>Math.random()-.5).slice(0,15).map(q=>({t:'q',id:q.id}));title='基礎の一問一答';}
  else if(o==='due'){items=Q.filter(q=>S.q[q.id]&&S.q[q.id].d<=t).map(q=>({t:'q',id:q.id}));title='復習';}
  else if(o==='weak'){const w=weakFields().slice(0,2);items=Q.filter(q=>w.includes(q.f)).sort(()=>Math.random()-.5).slice(0,12).map(q=>({t:'q',id:q.id}));title='苦手分野';}
  else{items=Q.filter(q=>q.f===o).sort(()=>Math.random()-.5).map(q=>({t:'q',id:q.id}));const gk=GKEYS.filter(k=>G[k].f===o);gk.forEach((k,i)=>items.splice(Math.min(items.length,(i+1)*3),0,{t:'g',k}));title=FIELDS[o];}
  if(!items.length){V.insertAdjacentHTML('afterbegin','<div class="card">今はこの条件の問題がありません。</div>');return;}
  sess={items,i:0,ok:0,title};renderItem();}
 
+function bankBody(b){let h=`<div class="qtext qs">${esc(b.s)}</div>`;(b.tables||[]).forEach(t=>{h+=`<div class="scroll"><table class="qt">${t.title?`<caption>${esc(t.title)}</caption>`:''}<thead><tr>${t.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;});if(b.items&&b.items.length)h+=`<ul class="qitems">${b.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;return h;}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function renderItem(){const it=sess.items[sess.i];let q,head,expl;
- if(it.t==='q'){const d=Q.find(x=>x.id===it.id);q={text:d.q,a:d.a,w:d.w.slice(0,d.k-1),e:d.e};head=FIELDS[d.f];}
- else{const g=G[it.k];if(!it.data)it.data=g.g();const uniq=[...new Set(it.data.w.filter(x=>x!==it.data.a))];while(uniq.length<4)uniq.push(it.data.a.replace(/[\d.]+/,m=>fx(+m*(1.03+uniq.length*0.04),(m.split('.')[1]||'').length)));q={text:it.data.q,a:it.data.a,w:uniq.slice(0,4),e:it.data.s};head=`計算｜${g.t}`;}
+ if(it.t==='q'){const d=Q.find(x=>x.id===it.id)||BASIC.find(x=>x.id===it.id);if(d.b){const b=d.b;q={text:bankBody(b),a:b.c[b.a-1],w:b.c.filter((x,j)=>j!==b.a-1),e:b.e};if(!it.order)it.order=b.c.slice();head=`${FIELDS[d.f]}｜本番形式 No.${b.slot}`;}else{q={text:`<div class="qtext">${esc(d.q)}</div>`,a:d.a,w:d.w.slice(0,d.k-1),e:d.e};head=`${FIELDS[d.f]}｜基礎`;}}
+ else{const g=G[it.k];if(!it.data)it.data=g.g();const uniq=[...new Set(it.data.w.filter(x=>x!==it.data.a))];for(let t=1;uniq.length<4&&t<20;t++){const c=it.data.a.replace(/[\d,]+(\.\d+)?/,m=>{const v=+m.replace(/,/g,''),dg=(m.split('.')[1]||'').length;return nf(v*(1+t*0.035),dg);});if(c!==it.data.a&&!uniq.includes(c))uniq.push(c);}q={text:it.data.q,a:it.data.a,w:uniq.slice(0,4),e:it.data.s};head=`計算｜${g.t}`;}
  if(!it.order)it.order=shuffle([q.a,...q.w]);
  const flagged=it.t==='q'&&S.flags[it.id];
  V.innerHTML=`<div class="qhead"><span>${sess.title}　${sess.i+1} / ${sess.items.length}</span><span>${head}</span></div><div class="prog"><div style="width:${sess.i/sess.items.length*100}%"></div></div>
- <div class="card"><div class="qtext">${q.text}</div><div class="choices">${it.order.map((c,i)=>`<button class="choice" data-i="${i}"><b class="num">${i+1}</b><span>${c}</span></button>`).join('')}</div><div id="ex"></div></div>
+ <div class="card">${it.t==='q'?q.text:`<div class="qtext">${q.text}</div>`}<div class="choices">${it.order.map((c,i)=>`<button class="choice" data-i="${i}"><b class="num">${i+1}</b><span>${c}</span></button>`).join('')}</div><div id="ex"></div></div>
  <div class="row"><button class="btn" id="quit">中断</button>${it.t==='q'?`<button class="flag" id="flag">${flagged?'気になる印を外す':'この問題、怪しいかも（印を付ける）'}</button>`:''}</div>`;
  V.querySelectorAll('.choice').forEach(b=>b.onclick=()=>answer(it,q,+b.dataset.i));
  document.getElementById('quit').onclick=()=>{sess.items=sess.items.slice(0,sess.i);drill();};
